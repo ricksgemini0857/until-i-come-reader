@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#142725">
+<meta name="description" content="《直到我來》林老師的小說閱讀站。試閱、章節導覽、角色與時代，並可匯入 EPUB 續讀。">
+<title>直到我來｜小說閱讀站</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<a class="skip" href="#main-content">跳到主要內容</a>
+<header class="site-header">
+  <div class="shell header-inner">
+    <a class="wordmark" href="#home"><span aria-hidden="true">✦</span>直到我來</a>
+    <nav aria-label="主要導覽">
+      <a href="#contents">章節目錄</a><a href="#world">人物與時代</a>
+    </nav>
+    <button class="outline compact" type="button" data-open="library">我的書房 <span aria-hidden="true">↗</span></button>
+  </div>
+</header>
+<main id="main-content">
+  <div id="landing">
+    <section class="hero" id="home" aria-labelledby="book-title">
+      <div class="shell hero-grid">
+        <div class="hero-copy">
+          <p class="kicker">歷史奇幻小說 <span>◆</span> 挖系林老師 著</p>
+          <h1 id="book-title">直到我來</h1>
+          <p class="hero-sub">從一間教室，走到約旦河畔。</p>
+          <p class="description">一位現代教師睜開眼，發現自己正在加利利的漁船上。陌生的年月裡，他的手卻知道怎樣補網。直到河畔有人回過頭，對他說：「你們來看。」</p>
+          <div class="hero-actions"><a class="primary" id="start-reading" href="#read/sample/0">開始試閱 <span aria-hidden="true">→</span></a><a class="outline" href="#contents">查看目錄</a></div>
+          <p id="resume-label" class="resume-label" hidden></p>
+        </div>
+        <figure class="hero-art">
+          <img src="./cover.webp" width="600" height="800" alt="《直到我來》水彩書封，現代教室與古代漁船在河光中交會" fetchpriority="high">
+        </figure>
+      </div>
+    </section>
+    <section class="shell section" id="contents" aria-labelledby="contents-title">
+      <div class="section-head"><div><p class="kicker">四卷 · 四十四章</p><h2 id="contents-title">章節目錄</h2></div><button data-import type="button" class="text-button">匯入 EPUB <span aria-hidden="true">↗</span></button></div>
+      <div class="volumes" id="volume-links"></div>
+      <p class="muted section-note" id="edition-note">公開試閱提供第一章選段。匯入 EPUB 後可閱讀全書，檔案只保存在這個瀏覽器。</p>
+    </section>
+    <section class="world section" id="world" aria-labelledby="world-title"><div class="shell">
+      <div class="section-head"><div><p class="kicker">走進故事</p><h2 id="world-title">人物與時代</h2></div></div>
+      <div class="tab-list" aria-label="故事補充資料"><button type="button" data-world="people" aria-pressed="true">人物</button><button type="button" data-world="places" aria-pressed="false">地點</button><button type="button" data-world="notes" aria-pressed="false">閱讀備註</button></div>
+      <div class="cards" id="world-content"></div>
+    </div></section>
+    <footer class="shell footer"><span>《直到我來》</span><span>挖系林老師 著</span><a href="#home">回到頂端 ↑</a></footer>
+  </div>
+  <section id="reader" hidden aria-labelledby="chapter-title">
+    <div class="reader-bar"><div class="shell reader-controls">
+      <a href="#contents">← 目錄</a><span id="reader-edition"></span>
+      <div class="reader-actions"><button id="toggle-bookmark" type="button" aria-pressed="false">＋ 書籤</button><button type="button" data-open="settings">字級／主題</button></div>
+    </div><div id="progress-track" role="progressbar" aria-label="本章閱讀進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progress"></div></div></div>
+    <article class="reading-page">
+      <p id="chapter-volume" class="kicker"></p>
+      <h1 id="chapter-title" tabindex="-1"></h1>
+      <div id="chapter-body"></div>
+      <div id="chapter-context"></div>
+      <div class="chapter-nav"><a id="previous-chapter" class="outline" hidden>← 上一章</a><a href="#contents" class="outline">章節目錄</a><a id="next-chapter" class="primary" hidden>下一章 →</a></div>
+    </article>
+  </section>
+</main>
+<dialog id="library" aria-labelledby="library-title">
+  <div class="dialog-head"><h2 id="library-title">我的書房</h2><form method="dialog"><button class="close" aria-label="關閉書房">×</button></form></div>
+  <label class="search-label" for="search">搜尋章名或內文</label>
+  <input id="search" type="search" placeholder="輸入關鍵字" autocomplete="off">
+  <div id="search-results" class="dialog-results"></div>
+  <h3>書籤</h3><ul id="bookmarks" class="mark-list"></ul>
+  <div class="dialog-foot"><button class="primary" type="button" data-import>匯入 EPUB</button><p class="muted">檔案、閱讀進度與書籤保存在目前的瀏覽器。</p></div>
+</dialog>
+<dialog id="settings" aria-labelledby="settings-title">
+  <div class="dialog-head"><h2 id="settings-title">閱讀設定</h2><form method="dialog"><button class="close" aria-label="關閉閱讀設定">×</button></form></div>
+  <label class="setting" for="font-size">文字大小 <output id="font-label" for="font-size"></output><input id="font-size" type="range" min="16" max="30" step="1"></label>
+  <label class="setting" for="reading-theme">閱讀主題 <select id="reading-theme"><option value="paper">暖紙</option><option value="light">明亮</option><option value="night">夜讀</option></select></label>
+  <label class="setting" for="line-height">行距 <select id="line-height"><option value="1.8">緊湊</option><option value="2.1">舒適</option><option value="2.4">寬鬆</option></select></label>
+</dialog>
+<input id="epub-input" type="file" accept=".epub,application/epub+zip" hidden>
+<div id="status" class="status" role="status" aria-live="polite"></div>
+</body>
+</html>
