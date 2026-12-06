@@ -1,0 +1,76 @@
+body.exploration{
+  color-scheme:dark;--paper:#101e1e;--ink:#f7ead2;--muted:#dcccad;--line:#d7b6815c;
+  background:#101e1e;
+}
+.exploration :focus-visible{outline-color:var(--gold)}
+.exploration .site-header{position:relative;z-index:2}
+.exploration .header-inner a[aria-current]{color:#f4ce91;text-decoration:underline;text-underline-offset:.35em}
+.exploration .header-inner nav a{display:block}
+.world-progress{position:fixed;inset:0 0 auto;z-index:6;width:100%;height:3px;border:0;background:transparent;appearance:none;pointer-events:none}
+.world-progress::-webkit-progress-bar{background:transparent}
+.world-progress::-webkit-progress-value{background:#eac88d}
+.world-progress::-moz-progress-bar{background:#eac88d}
+.lore-mast{
+  position:relative;isolation:isolate;display:grid;align-items:end;min-height:clamp(450px,74svh,780px);
+  background:#122424;overflow:hidden;
+}
+.lore-mast img,.lore-mast::after{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.lore-mast img{object-fit:cover;object-position:65% 52%}
+.lore-mast::after{content:"";background:linear-gradient(0deg,#101e1e,#10202255 58%,#12252528)}
+.lore-copy{padding:80px 0 42px}
+.lore-copy h1,.gallery-lead h1{font:800 clamp(3.3rem,8vw,6.5rem)/1.18 var(--serif);letter-spacing:.08em;margin:0 0 13px}
+.lore-copy p,.gallery-lead p,.lore-panel p{max-width:42em;line-height:1.85;color:var(--muted)}
+.route-map{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;
+  max-width:740px;margin:25px 0 0;padding:0;list-style:none;
+}
+.route-map li{position:relative}
+.route-map a{
+  position:relative;display:grid;gap:3px;min-height:70px;padding:13px 13px 10px 23px;
+  border:1px solid var(--line);background:#142424d9;
+}
+.route-map a::before{
+  content:"";position:absolute;left:9px;top:20px;width:6px;height:6px;
+  background:#f3cd8c;transform:rotate(45deg);box-shadow:0 0 12px #f0b16ca6;
+}
+.route-map a:hover,.route-map a:focus-visible{background:#2c4036}
+.route-map a small{color:#e8c487;font-size:.7rem}
+.lore-scenes{display:grid;gap:20px;padding-bottom:35px}
+.lore-scene{position:relative;isolation:isolate;display:grid;align-items:end;min-height:clamp(340px,55vw,570px);overflow:hidden;border:1px solid var(--line);scroll-margin-top:18px}
+.lore-scene>img,.lore-scene::after{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.lore-scene>img{object-fit:cover}
+.lore-scene::after{content:"";background:linear-gradient(0deg,#101b1bef,transparent 85%)}
+.lore-panel{padding:22px clamp(18px,5vw,48px) 30px}
+.lore-panel h2{font-size:clamp(1.8rem,5vw,3.5rem)}
+.lore-panel .kicker{color:#ecc98f}
+.lore-panel p{margin:.75rem 0 0}
+.exploration .footer{border-top:1px solid var(--line);color:var(--muted)}
+.gallery-lead{padding:clamp(49px,8vw,100px) 0 31px}
+.gallery-lead p{margin-bottom:0}
+.character-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding-bottom:44px}
+.portrait-button{
+  width:100%;position:relative;isolation:isolate;overflow:hidden;
+  display:grid;align-items:end;aspect-ratio:2/3;min-height:250px;color:#fff1dd;
+  border:1px solid var(--line);background:#253735;text-align:left;padding:18px;
+}
+.portrait-button img,.portrait-button::after{position:absolute;inset:0;z-index:-1;width:100%;height:100%}
+.portrait-button img{object-fit:cover;transition:transform .4s}
+.portrait-button::after{content:"";background:linear-gradient(0deg,#081513f7 3%,transparent 65%)}
+.portrait-button:hover img,.portrait-button:focus-visible img{transform:scale(1.04)}
+.portrait-name{display:block;font:700 clamp(1.48rem,4vw,2.5rem) var(--serif);letter-spacing:.09em}
+.portrait-role{display:block;font-size:.78rem;color:#f2d8af;margin-top:4px}
+.portrait-more{position:absolute;right:14px;bottom:19px;border:1px solid #edc48b80;border-radius:50%;width:31px;height:31px;text-align:center;line-height:28px}
+.character-dialog p{margin:0;line-height:1.9}
+@media(max-width:680px){
+  .character-list{gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .portrait-button{min-height:0;padding:10px}
+  .portrait-more{right:7px;bottom:12px;width:23px;height:23px;line-height:21px;font-size:.75rem}
+  .portrait-role{max-width:calc(100% - 20px)}
+  .exploration .header-inner nav{gap:9px;font-size:.75rem}
+  .lore-copy{padding-bottom:30px}
+}
+@media(max-width:390px){
+  .route-map{gap:5px}
+  .route-map a{padding-inline:13px 4px;font-size:.8rem}
+  .route-map a::before{left:5px;width:4px;height:4px}
+}

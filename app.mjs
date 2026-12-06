@@ -8,23 +8,6 @@ const volumes = [
   ['第一卷', '跟隨', '第 1–16 章'], ['第二卷', '見證', '第 17–25 章'],
   ['第三卷', '傳承', '第 26–35 章'], ['第四卷', '啟示', '第 36–44 章']
 ];
-const world = {
-  people: [
-    ['約翰', '加利利漁夫西庇太的兒子，雅各的弟弟。在漁船上醒來後，他開始注意到自己熟悉的動作裡藏著說不清的異樣。'],
-    ['雅各', '約翰的哥哥。嘴上催補漁網，手裡仍留著半塊麥餅給弟弟。'],
-    ['安得烈', '和約翰同樣來自伯賽大。兩人跟隨施洗約翰，並在河邊一起聽見他指認耶穌。']
-  ],
-  places: [
-    ['加利利海北岸', '漁船、麻繩、淺淺的船底積水。第一章從漁家的清晨開始。'],
-    ['約旦河外伯大尼', '施洗約翰在此活動。小說第一章由加利利漁船轉到這處河畔。'],
-    ['拔摩海島', '第四卷的重要場景。詳情可在讀到該卷後，對照書末考據附錄。']
-  ],
-  notes: [
-    ['小說與經文', '本書以聖經事件為骨架。穿越、現代記憶及回歸屬小說的架空設定。'],
-    ['第一章經文錨點', '約翰福音 1:35–42，馬可福音 1:19–20。未具名門徒在本小說中採約翰的推定。'],
-    ['如何閱讀附錄', '全文 EPUB 書末收有作者後記及考據附錄，可查看經文明載、歷史推定、教會傳統與小說補白的區別。']
-  ]
-};
 function load(key, fallback) {
   try { return JSON.parse(localStorage.getItem(namespace + key)) ?? fallback; }
   catch { return fallback; }
@@ -70,10 +53,25 @@ function button(text, action) {
 const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
 function setupMotion(toggle) {
   const hero = $('#home');
+  const film = $('#opening-film');
+  film?.addEventListener('playing', () => hero.classList.add('film-ready'));
+  film?.addEventListener('error', () => hero.classList.remove('film-ready'));
+  let heroVisible = true;
+  new IntersectionObserver(([entry]) => {
+    heroVisible = entry.isIntersecting;
+    updateMotion();
+  }).observe(hero);
   let paused = load('motion-paused', false);
   function updateMotion() {
     const reduced = motionPreference.matches || navigator.connection?.saveData;
-    hero.classList.toggle('motion-playing', !reduced && !paused && !document.hidden);
+    const playing = !reduced && !paused && !document.hidden && heroVisible;
+    hero.classList.toggle('motion-playing', playing);
+    if (film) {
+      if (playing) {
+        if (!film.hasAttribute('src')) film.src = film.dataset.src;
+        film.play().catch(() => {});
+      } else film.pause();
+    }
     toggle.hidden = Boolean(reduced);
     toggle.textContent = paused ? '播放背景動態' : '暫停背景動態';
   }
@@ -133,15 +131,6 @@ function updateStart() {
   label.hidden = !last;
   if (last) label.textContent = lastBook.chapters[last.index]?.title || '';
 }
-function renderWorld(key) {
-  all('[data-world]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.world === key)));
-  $('#world-content').replaceChildren(...world[key].map(([title, copy]) => {
-    const card = element('details', undefined, 'card');
-    card.append(element('summary', title), element('p', copy));
-    return card;
-  }));
-}
-
 function openWristScene() {
   const dialog = $('#wrist-scene');
   const image = $('.scene-image');
@@ -155,6 +144,7 @@ function renderReader() {
   const index = match ? Number(match[2]) : null;
   const chapter = currentBook?.chapters[index];
   if ($('#library').open) $('#library').close();
+  if ($('#story-entry')?.open) $('#story-entry').close();
   if (!chapter) {
     active = null;
     document.body.dataset.route = 'home';
@@ -284,7 +274,6 @@ all('[data-open]').forEach(node => node.addEventListener('click', () => {
   if (node.dataset.open === 'library') renderLibrary();
   $('#' + node.dataset.open).showModal();
 }));
-all('[data-world]').forEach(node => node.addEventListener('click', () => renderWorld(node.dataset.world)));
 function chooseFile() { $('#epub-input').click(); }
 all('[data-import]').forEach(node => node.addEventListener('click', chooseFile));
 $('#epub-input').addEventListener('change', async event => {
@@ -331,6 +320,5 @@ addEventListener('keydown', event => {
 });
 
 renderDirectory();
-renderWorld('people');
 applySettings();
 renderReader();

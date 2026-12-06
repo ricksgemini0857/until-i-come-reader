@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#142725">
 <meta name="description" content="《直到我來》林老師的小說閱讀站。試閱、章節導覽、角色與時代，並可匯入 EPUB 續讀。">
 <title>直到我來｜小說閱讀站</title>
-<link rel="stylesheet" href="./style.css?v=2">
-<script type="module" src="./app.mjs?v=2"></script>
+<link rel="stylesheet" href="./style.css?v=3">
+<script type="module" src="./app.mjs?v=3"></script>
 </head>
 <body>
 <a class="skip" href="#main-content">跳到主要內容</a>
@@ -15,7 +15,7 @@
   <div class="shell header-inner">
     <a class="wordmark" href="#home"><span aria-hidden="true">✦</span>直到我來</a>
     <nav aria-label="主要導覽">
-      <a href="#contents">章節目錄</a><a href="#world">人物與時代</a>
+      <a href="#contents">章節目錄</a><a href="./world.html">故事行旅</a><a href="./characters.html">人物圖鑑</a>
     </nav>
     <button class="outline compact" type="button" data-open="library">我的書房 <span aria-hidden="true">↗</span></button>
   </div>
@@ -25,20 +25,22 @@
     <section class="hero" id="home" aria-labelledby="book-title">
       <div class="hero-scene" aria-hidden="true">
         <img src="./galilee-dawn.webp" width="1774" height="887" alt="" fetchpriority="high">
+        <video id="opening-film" data-src="./galilee-opening.mp4" muted loop playsinline preload="none"></video>
         <span class="water-light"></span>
       </div>
       <div class="shell hero-layout">
         <div class="hero-copy">
           <p class="kicker">歷史奇幻小說 <span>◆</span> 挖系林老師 著</p>
-          <h1 id="book-title">直到我來</h1>
+          <h1 id="book-title"><button type="button" class="title-trigger" data-open="story-entry" aria-haspopup="dialog">直到我來</button></h1>
           <p class="hero-sub">從一間教室，走到約旦河畔。</p>
           <p class="description">一位現代教師睜開眼，發現自己正在加利利的漁船上。陌生的年月裡，他的手卻知道怎樣補網。直到河畔有人回過頭，對他說：「你們來看。」</p>
-          <div class="hero-actions"><a class="primary" id="start-reading" href="#read/sample/0">開始試閱 <span aria-hidden="true">→</span></a><a class="outline" href="#world">探索人物與時代</a></div>
+          <button type="button" class="enter-link" data-open="story-entry" aria-haspopup="dialog">進入故事 <span aria-hidden="true">↗</span></button>
           <p id="resume-label" class="resume-label" hidden></p>
         </div>
         <div class="hero-footer">
-          <a href="#contents">四卷章節目錄 <span aria-hidden="true">↓</span></a>
-          <p>加利利海・黎明</p>
+          <nav class="hero-links" aria-label="探索小說">
+            <a href="#read/sample/0">直接試閱</a><a href="#contents">章節目錄</a><a href="./world.html">故事行旅</a><a href="./characters.html">人物圖鑑</a>
+          </nav>
           <button type="button" id="motion-toggle" hidden>暫停背景動態</button>
         </div>
       </div>
@@ -56,8 +58,20 @@
     </section>
     <section class="world section" id="world" aria-labelledby="world-title"><div class="shell">
       <div class="section-head"><div><p class="kicker">走進故事</p><h2 id="world-title">人物與時代</h2></div></div>
-      <div class="tab-list" aria-label="故事補充資料"><button type="button" data-world="people" aria-pressed="true">人物</button><button type="button" data-world="places" aria-pressed="false">地點</button><button type="button" data-world="notes" aria-pressed="false">閱讀備註</button></div>
-      <div class="cards" id="world-content"></div>
+      <div class="explore-links">
+        <a href="./world.html" class="explore-link">
+          <img src="./jordan-afternoon.webp" alt="" width="1440" height="810" loading="lazy">
+          <span>故事行旅 <span aria-hidden="true">↗</span></span>
+        </a>
+        <a href="./characters.html" class="explore-link">
+          <img src="./portrait-john.webp" alt="" width="510" height="765" loading="lazy">
+          <span>人物圖鑑 <span aria-hidden="true">↗</span></span>
+        </a>
+      </div>
+      <details class="reading-notes">
+        <summary>經文與小說補白</summary>
+        <p>本書以聖經事件為骨架。穿越、現代記憶及回歸屬小說的架空設定。第一章對應約翰福音 1:35–42、馬可福音 1:19–20。全文 EPUB 書末收有作者後記與考據附錄。</p>
+      </details>
     </div></section>
     <footer class="shell footer"><span>《直到我來》</span><span>挖系林老師 著</span><a href="#home">回到頂端 ↑</a></footer>
   </div>
@@ -75,6 +89,12 @@
     </article>
   </section>
 </main>
+<dialog id="story-entry" class="story-entry" aria-labelledby="story-entry-title">
+  <div class="dialog-head"><h2 id="story-entry-title">從哪裡開始？</h2><form method="dialog"><button class="close" aria-label="關閉故事入口">×</button></form></div>
+  <a class="primary" id="start-reading" href="#read/sample/0">開始試閱 <span aria-hidden="true">→</span></a>
+  <a class="outline" href="./world.html">探索故事行旅 <span aria-hidden="true">→</span></a>
+  <a class="outline" href="./characters.html">翻閱人物圖鑑 <span aria-hidden="true">→</span></a>
+</dialog>
 <dialog id="library" aria-labelledby="library-title">
   <div class="dialog-head"><h2 id="library-title">我的書房</h2><form method="dialog"><button class="close" aria-label="關閉書房">×</button></form></div>
   <label class="search-label" for="search">搜尋章名或內文</label>
