@@ -68,22 +68,26 @@ function button(text, action) {
 }
 
 const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
-const motionToggle = $('#motion-toggle');
-let motionPaused = load('motion-paused', false);
-function updateMotion() {
-  const reduced = motionPreference.matches || navigator.connection?.saveData;
-  $('#home').classList.toggle('motion-playing', !reduced && !motionPaused && !document.hidden);
-  motionToggle.hidden = Boolean(reduced);
-  motionToggle.textContent = motionPaused ? '播放背景動態' : '暫停背景動態';
-}
-motionToggle.addEventListener('click', () => {
-  motionPaused = !motionPaused;
-  save('motion-paused', motionPaused);
+function setupMotion(toggle) {
+  const hero = $('#home');
+  let paused = load('motion-paused', false);
+  function updateMotion() {
+    const reduced = motionPreference.matches || navigator.connection?.saveData;
+    hero.classList.toggle('motion-playing', !reduced && !paused && !document.hidden);
+    toggle.hidden = Boolean(reduced);
+    toggle.textContent = paused ? '播放背景動態' : '暫停背景動態';
+  }
+  toggle.addEventListener('click', () => {
+    paused = !paused;
+    save('motion-paused', paused);
+    updateMotion();
+  });
+  motionPreference.addEventListener('change', updateMotion);
+  document.addEventListener('visibilitychange', updateMotion);
   updateMotion();
-});
-motionPreference.addEventListener('change', updateMotion);
-document.addEventListener('visibilitychange', updateMotion);
-updateMotion();
+}
+const motionToggle = $('#motion-toggle');
+if (motionToggle) setupMotion(motionToggle);
 
 function renderDirectory() {
   const onStory = book?.title === sample.title;
@@ -177,7 +181,7 @@ function renderReader() {
   const blocks = chapter.blocks.map(([tag, text]) =>
     element(tag === 'p' ? 'p' : ['h2','h3','dt'].includes(tag) ? 'h2' : 'p', text,
       text === '（全文完）' ? 'story-end' : ''));
-  if (firstChapter) {
+  if (firstChapter && $('#wrist-scene')) {
     const sceneIndex = chapter.blocks.findIndex(([tag, text]) =>
       tag === 'p' && /盯著[^。]{0,12}左手腕/.test(text));
     if (sceneIndex !== -1) {
