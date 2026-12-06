@@ -23,22 +23,34 @@
 <main id="main-content">
   <div id="landing">
     <section class="hero" id="home" aria-labelledby="book-title">
-      <div class="shell hero-grid">
+      <div class="hero-scene" aria-hidden="true">
+        <img src="./galilee-dawn.webp" width="1774" height="887" alt="" fetchpriority="high">
+        <span class="water-light"></span>
+      </div>
+      <div class="shell hero-layout">
         <div class="hero-copy">
           <p class="kicker">歷史奇幻小說 <span>◆</span> 挖系林老師 著</p>
           <h1 id="book-title">直到我來</h1>
           <p class="hero-sub">從一間教室，走到約旦河畔。</p>
           <p class="description">一位現代教師睜開眼，發現自己正在加利利的漁船上。陌生的年月裡，他的手卻知道怎樣補網。直到河畔有人回過頭，對他說：「你們來看。」</p>
-          <div class="hero-actions"><a class="primary" id="start-reading" href="#read/sample/0">開始試閱 <span aria-hidden="true">→</span></a><a class="outline" href="#contents">查看目錄</a></div>
+          <div class="hero-actions"><a class="primary" id="start-reading" href="#read/sample/0">開始試閱 <span aria-hidden="true">→</span></a><a class="outline" href="#world">探索人物與時代</a></div>
           <p id="resume-label" class="resume-label" hidden></p>
         </div>
-        <figure class="hero-art">
-          <img src="./cover.webp" width="600" height="800" alt="《直到我來》水彩書封，現代教室與古代漁船在河光中交會" fetchpriority="high">
-        </figure>
+        <div class="hero-footer">
+          <a href="#contents">四卷章節目錄 <span aria-hidden="true">↓</span></a>
+          <p>加利利海・黎明</p>
+          <button type="button" id="motion-toggle" hidden>暫停背景動態</button>
+        </div>
       </div>
     </section>
     <section class="shell section" id="contents" aria-labelledby="contents-title">
-      <div class="section-head"><div><p class="kicker">四卷 · 四十四章</p><h2 id="contents-title">章節目錄</h2></div><button data-import type="button" class="text-button">匯入 EPUB <span aria-hidden="true">↗</span></button></div>
+      <div class="section-head">
+        <div class="contents-title">
+          <img src="./cover.webp" width="600" height="800" loading="lazy" alt="《直到我來》水彩封面">
+          <div><p class="kicker">四卷 · 四十四章</p><h2 id="contents-title">章節目錄</h2></div>
+        </div>
+        <button data-import type="button" class="text-button">匯入 EPUB <span aria-hidden="true">↗</span></button>
+      </div>
       <div class="volumes" id="volume-links"></div>
       <p class="muted section-note" id="edition-note">公開試閱提供第一章選段。匯入 EPUB 後可閱讀全書，檔案只保存在這個瀏覽器。</p>
     </section>
@@ -76,6 +88,13 @@
   <label class="setting" for="font-size">文字大小 <output id="font-label" for="font-size"></output><input id="font-size" type="range" min="16" max="30" step="1"></label>
   <label class="setting" for="reading-theme">閱讀主題 <select id="reading-theme"><option value="paper">暖紙</option><option value="light">明亮</option><option value="night">夜讀</option></select></label>
   <label class="setting" for="line-height">行距 <select id="line-height"><option value="1.8">緊湊</option><option value="2.1">舒適</option><option value="2.4">寬鬆</option></select></label>
+</dialog>
+<dialog id="wrist-scene" class="scene-dialog" aria-labelledby="wrist-scene-title">
+  <div class="dialog-head"><h2 id="wrist-scene-title">空白的左手腕</h2><form method="dialog"><button class="close" aria-label="關閉插畫">×</button></form></div>
+  <figure>
+    <img class="scene-image" data-src="./wrist-scene.webp" width="1080" height="720" alt="漁船上，約翰的拇指輕觸裸露的左手腕。晨光落在輪廓上，手腕上空無一物。">
+    <figcaption>第一章〈約旦河畔的凝望〉場景插畫</figcaption>
+  </figure>
 </dialog>
 <input id="epub-input" type="file" accept=".epub,application/epub+zip" hidden>
 <div id="status" class="status" role="status" aria-live="polite"></div>

@@ -67,6 +67,24 @@ function button(text, action) {
   return node;
 }
 
+const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+const motionToggle = $('#motion-toggle');
+let motionPaused = load('motion-paused', false);
+function updateMotion() {
+  const reduced = motionPreference.matches || navigator.connection?.saveData;
+  $('#home').classList.toggle('motion-playing', !reduced && !motionPaused && !document.hidden);
+  motionToggle.hidden = Boolean(reduced);
+  motionToggle.textContent = motionPaused ? '播放背景動態' : '暫停背景動態';
+}
+motionToggle.addEventListener('click', () => {
+  motionPaused = !motionPaused;
+  save('motion-paused', motionPaused);
+  updateMotion();
+});
+motionPreference.addEventListener('change', updateMotion);
+document.addEventListener('visibilitychange', updateMotion);
+updateMotion();
+
 function renderDirectory() {
   const onStory = book?.title === sample.title;
   const items = volumes.map(([label, name, range], i) => {
@@ -120,6 +138,13 @@ function renderWorld(key) {
   }));
 }
 
+function openWristScene() {
+  const dialog = $('#wrist-scene');
+  const image = $('.scene-image');
+  if (!image.hasAttribute('src')) image.src = image.dataset.src;
+  dialog.showModal();
+}
+
 function renderReader() {
   const match = /^#read\/([a-z0-9]+)\/(\d+)$/.exec(location.hash);
   const currentBook = match && source(match[1]);
@@ -148,12 +173,23 @@ function renderReader() {
   $('#chapter-title').textContent = chapter.title;
   $('#chapter-volume').textContent = chapter.volume;
   $('#reader-edition').textContent = currentBook.id === 'sample' ? '公開試閱 · 選段' : currentBook.title;
+  const firstChapter = index === 0 && currentBook.title === sample.title;
   const blocks = chapter.blocks.map(([tag, text]) =>
     element(tag === 'p' ? 'p' : ['h2','h3','dt'].includes(tag) ? 'h2' : 'p', text,
       text === '（全文完）' ? 'story-end' : ''));
+  if (firstChapter) {
+    const sceneIndex = chapter.blocks.findIndex(([tag, text]) =>
+      tag === 'p' && /盯著[^。]{0,12}左手腕/.test(text));
+    if (sceneIndex !== -1) {
+      const sceneButton = button('看插畫：空白的左手腕', openWristScene);
+      sceneButton.className = 'scene-button';
+      sceneButton.setAttribute('aria-haspopup', 'dialog');
+      blocks.splice(sceneIndex + 1, 0, sceneButton);
+    }
+  }
   $('#chapter-body').replaceChildren(...blocks);
   $('#chapter-context').replaceChildren();
-  if (currentBook.id === 'sample' || (index === 0 && currentBook.title === sample.title)) {
+  if (firstChapter) {
     const note = element('details', undefined, 'chapter-note');
     note.append(element('summary', '旁註 · 這是哪一段故事？'),
       element('p', '本章從加利利海北岸的漁船出發。經文錨點為約翰福音 1:35–42、馬可福音 1:19–20，主角的異樣記憶是小說設定。'));
