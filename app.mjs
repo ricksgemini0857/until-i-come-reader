@@ -1,4 +1,4 @@
-import { sample } from './sample.mjs';
+import { novel } from './novel.mjs';
 import { readEpub } from './epub.mjs';
 
 const $ = selector => document.querySelector(selector);
@@ -31,13 +31,20 @@ function announce(text) {
 
 let book = load('book', null);
 let marks = load('marks', {});
+if (marks.sample && !marks[novel.id]) {
+  marks[novel.id] = marks.sample;
+  save('marks', marks);
+}
 let progress = load('progress', {});
 let settings = { size: 20, space: '2.1', theme: 'paper', ...load('settings', {}) };
 let active = null;
 let restoring = false;
 let persistTimer;
 const route = (id, n) => `#read/${id}/${n}`;
-const source = id => book?.id === id ? book : id === 'sample' ? sample : null;
+const source = id => {
+  if (id === novel.id || id === 'sample') return novel;
+  return book?.id === id ? book : null;
+};
 function chapterLink(text, id, n) {
   const a = element('a', text);
   a.href = route(id, n);
@@ -87,49 +94,45 @@ function setupMotion(toggle) {
 const motionToggle = $('#motion-toggle');
 if (motionToggle) setupMotion(motionToggle);
 
+function directoryGroup(label, name, range) {
+  const details = element('details', undefined, 'volume');
+  const header = element('summary');
+  if (label) header.append(element('small', label));
+  header.append(element('strong', name));
+  if (range) header.append(element('small', range));
+  const body = element('div', undefined, 'volume-content');
+  details.append(header, body);
+  return { details, body };
+}
+
 function renderDirectory() {
-  const onStory = book?.title === sample.title;
-  const items = volumes.map(([label, name, range], i) => {
-    const details = element('details', undefined, 'volume');
-    const header = element('summary');
-    header.append(element('small', label), element('strong', name), element('small', range));
-    const body = element('div', undefined, 'volume-content');
-    if (onStory) {
-      book.chapters.forEach((ch, n) => {
-        if (ch.volume.startsWith(label)) body.append(chapterLink(ch.title, book.id, n));
-      });
-    } else if (i === 0) body.append(chapterLink('第 1 章：約旦河畔的凝望（選段）', 'sample', 0));
-    if (!body.children.length) body.append(button('匯入 EPUB 後閱讀本卷', chooseFile));
-    details.append(header, body);
+  const items = volumes.map(([label, name, range]) => {
+    const { details, body } = directoryGroup(label, name, range);
+    novel.chapters.forEach((chapter, index) => {
+      if (chapter.volume.startsWith(label)) body.append(chapterLink(chapter.title, novel.id, index));
+    });
     return details;
   });
+  const backMatter = directoryGroup('', '書末資料');
+  novel.chapters.forEach((chapter, index) => {
+    if (chapter.volume === '書末資料') backMatter.body.append(chapterLink(chapter.title, novel.id, index));
+  });
+  items.push(backMatter.details);
   if (book) {
-    const extra = book.chapters.map((ch, n) => ({ ch, n })).filter(({ch}) =>
-      !onStory || !volumes.some(([label]) => ch.volume.startsWith(label)));
-    if (extra.length) {
-      const other = element('details', undefined, 'volume');
-      const header = element('summary');
-      header.append(element('strong', onStory ? '書末資料' : book.title));
-      const list = element('div', undefined, 'volume-content');
-      extra.forEach(({ch, n}) => list.append(chapterLink(ch.title, book.id, n)));
-      other.append(header, list);
-      items.push(other);
-    }
+    const local = directoryGroup('已匯入 EPUB', book.title);
+    book.chapters.forEach((chapter, index) => local.body.append(chapterLink(chapter.title, book.id, index)));
+    items.push(local.details);
   }
   $('#volume-links').replaceChildren(...items);
-  $('#edition-note').textContent = book
-    ? `已匯入《${book.title}》。電子書儲存在目前的瀏覽器。`
-    : '公開試閱提供第一章選段。匯入 EPUB 後可閱讀全書，檔案只保存在這個瀏覽器。';
 }
 function updateStart() {
-  const lastBook = book || sample;
-  const last = progress[lastBook.id];
+  const last = progress[novel.id];
   const landingLink = $('#start-reading');
-  landingLink.href = route(lastBook.id, last?.index ?? 0);
-  landingLink.firstChild.textContent = last ? '繼續閱讀 ' : book ? '開啟電子書 ' : '開始試閱 ';
+  landingLink.href = route(novel.id, last?.index ?? 0);
+  landingLink.firstChild.textContent = last ? '繼續閱讀 ' : '開始閱讀 ';
   const label = $('#resume-label');
   label.hidden = !last;
-  if (last) label.textContent = lastBook.chapters[last.index]?.title || '';
+  if (last) label.textContent = novel.chapters[last.index]?.title || '';
 }
 function openWristScene() {
   const dialog = $('#wrist-scene');
@@ -138,11 +141,24 @@ function openWristScene() {
   dialog.showModal();
 }
 
+function renderBlock([tag, content]) {
+  if (tag === 'dl') {
+    const list = element('dl', undefined, 'reference-list');
+    for (const [term, detail] of content) {
+      list.append(element('dt', term), element('dd', detail));
+    }
+    return list;
+  }
+  const heading = ['h2', 'h3'].includes(tag) ? tag : tag === 'dt' ? 'h3' : 'p';
+  return element(heading, content, content === '（全文完）' ? 'story-end' : '');
+}
+
 function renderReader() {
   const match = /^#read\/([a-z0-9]+)\/(\d+)$/.exec(location.hash);
   const currentBook = match && source(match[1]);
   const index = match ? Number(match[2]) : null;
   const chapter = currentBook?.chapters[index];
+  if (chapter && match[1] === 'sample') history.replaceState(history.state, '', route(novel.id, index));
   if ($('#library').open) $('#library').close();
   if ($('#story-entry')?.open) $('#story-entry').close();
   if (!chapter) {
@@ -166,11 +182,9 @@ function renderReader() {
   $('#reader').hidden = false;
   $('#chapter-title').textContent = chapter.title;
   $('#chapter-volume').textContent = chapter.volume;
-  $('#reader-edition').textContent = currentBook.id === 'sample' ? '公開試閱 · 選段' : currentBook.title;
-  const firstChapter = index === 0 && currentBook.title === sample.title;
-  const blocks = chapter.blocks.map(([tag, text]) =>
-    element(tag === 'p' ? 'p' : ['h2','h3','dt'].includes(tag) ? 'h2' : 'p', text,
-      text === '（全文完）' ? 'story-end' : ''));
+  $('#reader-edition').textContent = currentBook.id === novel.id ? '公開全文' : currentBook.title;
+  const firstChapter = index === 0 && currentBook.title === novel.title;
+  const blocks = chapter.blocks.map(renderBlock);
   if (firstChapter && $('#wrist-scene')) {
     const sceneIndex = chapter.blocks.findIndex(([tag, text]) =>
       tag === 'p' && /盯著[^。]{0,12}左手腕/.test(text));
@@ -188,11 +202,6 @@ function renderReader() {
     note.append(element('summary', '旁註 · 這是哪一段故事？'),
       element('p', '本章從加利利海北岸的漁船出發。經文錨點為約翰福音 1:35–42、馬可福音 1:19–20，主角的異樣記憶是小說設定。'));
     $('#chapter-context').append(note);
-  }
-  if (currentBook.id === 'sample') {
-    const cta = element('div', undefined, 'chapter-note');
-    cta.append(element('p', '試閱選段到此。匯入《直到我來》的 EPUB，即可繼續讀正文。'), button('匯入 EPUB', chooseFile));
-    $('#chapter-context').append(cta);
   }
   for (const [selector, target] of [['#previous-chapter', index - 1], ['#next-chapter', index + 1]]) {
     const link = $(selector);
@@ -244,26 +253,28 @@ $('#toggle-bookmark').addEventListener('click', () => {
 });
 function renderLibrary() {
   const q = $('#search').value.trim().toLocaleLowerCase();
-  const books = book ? [book, sample] : [sample];
+  const books = book ? [novel, book] : [novel];
   const results = [];
   const bookmarks = [];
   for (const b of books) {
+    const fromLibrary = b.id === novel.id ? '' : '（已匯入）';
+    const matches = text => text.toLocaleLowerCase().includes(q);
     b.chapters.forEach((ch, n) => {
-      if (q && (ch.title.toLocaleLowerCase().includes(q) ||
-          ch.blocks.some(([, p]) => p.toLocaleLowerCase().includes(q)))) {
-        results.push(chapterLink(ch.title + (b.id === 'sample' ? '（選段）' : ''), b.id, n));
+      if (q && (matches(ch.title) || ch.blocks.some(([tag, value]) =>
+        tag === 'dl' ? value.some(pair => pair.some(matches)) : matches(value)))) {
+        results.push(chapterLink(ch.title + fromLibrary, b.id, n));
       }
     });
     for (const index of marks[b.id] || []) {
       if (!b.chapters[index]) continue;
       const li = element('li');
-      li.append(chapterLink(b.chapters[index].title + (b.id === 'sample' ? '（選段）' : ''), b.id, index));
+      li.append(chapterLink(b.chapters[index].title + fromLibrary, b.id, index));
       bookmarks.push(li);
     }
   }
-  if (!q) results.push(element('p', book ? `已匯入《${book.title}》` : '目前提供《直到我來》公開選段。', 'muted'));
+  if (!q) results.push(element('p', book ? `可搜尋公開全文與已匯入的《${book.title}》。` : '可搜尋《直到我來》四卷 44 章及書末資料。', 'muted'));
   else if (!results.length) results.push(element('p', '找不到符合的章節。', 'muted'));
-  $('#search-results').replaceChildren(...results.slice(0, 35));
+  $('#search-results').replaceChildren(...results);
   $('#bookmarks').replaceChildren(...(bookmarks.length ? bookmarks : [element('li', '還沒有書籤', 'muted')]));
 }
 $('#library').addEventListener('click', event => {

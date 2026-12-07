@@ -123,7 +123,11 @@ h2{font:700 clamp(1.65rem,4vw,2.35rem)/1.2 var(--serif);letter-spacing:.055em;ma
 .reading-page h1{font:700 clamp(1.8rem,5vw,3rem)/1.38 var(--serif);margin:0 0 29px}
 .reading-page #chapter-body{font:var(--reading-size)/var(--reading-space) var(--serif);overflow-wrap:break-word}
 .reading-page #chapter-body p{margin:0 0 .92em;text-indent:2em}
-.reading-page #chapter-body h2{font-size:1.2em;margin:1.1em 0 .5em}
+.reading-page #chapter-body h2{font-size:1.2em;margin:1.4em 0 .5em}
+.reading-page #chapter-body h3{font-size:1.05em;margin:1.1em 0 .4em}
+.reference-list{border-block-start:1px solid var(--line);padding-block:1rem;margin:1rem 0}
+.reference-list dt{font-weight:700;font-size:.85em}
+.reference-list dd{margin:0 0 .7em;font-size:.93em}
 .reading-page #chapter-body .story-end{text-align:center;text-indent:0}
 .scene-button{
   display:flex;align-items:center;gap:9px;min-height:44px;margin:.15rem 0 1.35rem 1.7rem;
