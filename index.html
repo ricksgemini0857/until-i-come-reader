@@ -7,7 +7,8 @@
 <meta name="description" content="《直到我來》林老師的小說閱讀站。四卷四十四章全文免費閱讀，另有故事行旅、人物圖鑑與書籤。">
 <title>直到我來｜小說閱讀站</title>
 <link rel="stylesheet" href="./style.css?v=4">
-<script type="module" src="./app.mjs?v=4"></script>
+<link rel="stylesheet" href="./scene-reader.css?v=1">
+<script type="module" src="./app.mjs?v=5"></script>
 </head>
 <body>
 <a class="skip" href="#main-content">跳到主要內容</a>
@@ -54,7 +55,7 @@
         <button data-import type="button" class="text-button">匯入 EPUB <span aria-hidden="true">↗</span></button>
       </div>
       <div class="volumes" id="volume-links"></div>
-      <p class="muted section-note" id="edition-note">四卷 44 章全文免費閱讀，含作者後記與考據附錄。</p>
+      <p class="muted section-note" id="edition-note">四卷 44 章全文免費閱讀，含作者後記與考據附錄。每章可開啟插畫與音景。</p>
     </section>
     <section class="world section" id="world" aria-labelledby="world-title"><div class="shell">
       <div class="section-head"><div><p class="kicker">走進故事</p><h2 id="world-title">人物與時代</h2></div></div>
@@ -78,7 +79,7 @@
   <section id="reader" hidden aria-labelledby="chapter-title">
     <div class="reader-bar"><div class="shell reader-controls">
       <a href="#contents">← 目錄</a><span id="reader-edition"></span>
-      <div class="reader-actions"><button id="toggle-bookmark" type="button" aria-pressed="false">＋ 書籤</button><button type="button" data-open="settings">字級／主題</button></div>
+      <div class="reader-actions"><button id="toggle-bookmark" type="button" aria-pressed="false">＋ 書籤</button><button type="button" data-open="settings">閱讀設定</button></div>
     </div><div id="progress-track" role="progressbar" aria-label="本章閱讀進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progress"></div></div></div>
     <article class="reading-page">
       <p id="chapter-volume" class="kicker"></p>
@@ -87,6 +88,20 @@
       <div id="chapter-context"></div>
       <div class="chapter-nav"><a id="previous-chapter" class="outline" hidden>← 上一章</a><a href="#contents" class="outline">章節目錄</a><a id="next-chapter" class="primary" hidden>下一章 →</a></div>
     </article>
+    <aside class="scene-rails" id="scene-rails" aria-label="本章場景體驗" hidden>
+      <div class="scene-rail scene-rail-left">
+        <button id="show-scene-art" type="button" aria-haspopup="dialog" aria-controls="chapter-scene-dialog">
+          <img id="scene-preview" width="180" height="110" alt="" hidden>
+          <span class="scene-rail-action"><span aria-hidden="true">◇</span> 場景插畫</span>
+          <span id="scene-preview-caption" hidden></span>
+        </button>
+      </div>
+      <div class="scene-rail scene-rail-right">
+        <button id="show-scene-notes" type="button" aria-haspopup="dialog" aria-controls="chapter-scene-dialog"><span aria-hidden="true">♪</span> 音景與札記</button>
+        <button id="jump-to-scene" type="button">定位段落 <span aria-hidden="true">↓</span></button>
+        <button id="stop-scene-audio" type="button" hidden>停止音景</button>
+      </div>
+    </aside>
   </section>
 </main>
 <dialog id="story-entry" class="story-entry" aria-labelledby="story-entry-title">
@@ -108,13 +123,25 @@
   <label class="setting" for="font-size">文字大小 <output id="font-label" for="font-size"></output><input id="font-size" type="range" min="16" max="30" step="1"></label>
   <label class="setting" for="reading-theme">閱讀主題 <select id="reading-theme"><option value="paper">暖紙</option><option value="light">明亮</option><option value="night">夜讀</option></select></label>
   <label class="setting" for="line-height">行距 <select id="line-height"><option value="1.8">緊湊</option><option value="2.1">舒適</option><option value="2.4">寬鬆</option></select></label>
+  <fieldset class="scene-preferences">
+    <legend>章節場景</legend>
+    <label class="setting" for="immersive-mode">顯示方式
+      <select id="immersive-mode"><option value="auto">停留約 10 秒後預覽</option><option value="manual">只在點選時顯示</option><option value="off">純文字閱讀</option></select>
+    </label>
+    <label class="scene-sound-preference"><input id="immersive-audio" type="checkbox"> 場景預覽時播放音景</label>
+  </fieldset>
 </dialog>
-<dialog id="wrist-scene" class="scene-dialog" aria-labelledby="wrist-scene-title">
-  <div class="dialog-head"><h2 id="wrist-scene-title">空白的左手腕</h2><form method="dialog"><button class="close" aria-label="關閉插畫">×</button></form></div>
-  <figure>
-    <img class="scene-image" data-src="./wrist-scene.webp" width="1080" height="720" alt="漁船上，約翰的拇指輕觸裸露的左手腕。晨光落在輪廓上，手腕上空無一物。">
-    <figcaption>第一章〈約旦河畔的凝望〉場景插畫</figcaption>
+<dialog id="chapter-scene-dialog" class="scene-dialog immersive-dialog" aria-labelledby="chapter-scene-title">
+  <div class="dialog-head"><h2 id="chapter-scene-title"></h2><form method="dialog"><button class="close" aria-label="關閉章節場景">×</button></form></div>
+  <figure id="chapter-scene-art" hidden>
+    <img class="scene-image" width="720" height="468" alt="">
+    <figcaption></figcaption>
   </figure>
+  <div id="chapter-scene-notes" hidden>
+    <p id="chapter-scene-sound-title" class="scene-sound-title"></p>
+    <audio id="chapter-scene-audio" controls preload="none" aria-labelledby="chapter-scene-sound-title"></audio>
+    <div id="chapter-scene-note-body"></div>
+  </div>
 </dialog>
 <input id="epub-input" type="file" accept=".epub,application/epub+zip" hidden>
 <div id="status" class="status" role="status" aria-live="polite"></div>

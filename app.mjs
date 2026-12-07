@@ -1,5 +1,6 @@
 import { novel } from './novel.mjs';
 import { readEpub } from './epub.mjs';
+import { setupImmersion } from './immersive.mjs?v=1';
 
 const $ = selector => document.querySelector(selector);
 const all = selector => [...document.querySelectorAll(selector)];
@@ -36,7 +37,8 @@ if (marks.sample && !marks[novel.id]) {
   save('marks', marks);
 }
 let progress = load('progress', {});
-let settings = { size: 20, space: '2.1', theme: 'paper', ...load('settings', {}) };
+let settings = { size: 20, space: '2.1', theme: 'paper', immersion: 'auto', sceneAutoAudio: false, ...load('settings', {}) };
+const immersion = setupImmersion(settings, () => save('settings', settings), announce);
 let active = null;
 let restoring = false;
 let persistTimer;
@@ -134,13 +136,6 @@ function updateStart() {
   label.hidden = !last;
   if (last) label.textContent = novel.chapters[last.index]?.title || '';
 }
-function openWristScene() {
-  const dialog = $('#wrist-scene');
-  const image = $('.scene-image');
-  if (!image.hasAttribute('src')) image.src = image.dataset.src;
-  dialog.showModal();
-}
-
 function renderBlock([tag, content]) {
   if (tag === 'dl') {
     const list = element('dl', undefined, 'reference-list');
@@ -162,6 +157,7 @@ function renderReader() {
   if ($('#library').open) $('#library').close();
   if ($('#story-entry')?.open) $('#story-entry').close();
   if (!chapter) {
+    immersion.bind(-1);
     active = null;
     document.body.dataset.route = 'home';
     $('#reader').hidden = true;
@@ -185,17 +181,8 @@ function renderReader() {
   $('#reader-edition').textContent = currentBook.id === novel.id ? '公開全文' : currentBook.title;
   const firstChapter = index === 0 && currentBook.title === novel.title;
   const blocks = chapter.blocks.map(renderBlock);
-  if (firstChapter && $('#wrist-scene')) {
-    const sceneIndex = chapter.blocks.findIndex(([tag, text]) =>
-      tag === 'p' && /盯著[^。]{0,12}左手腕/.test(text));
-    if (sceneIndex !== -1) {
-      const sceneButton = button('看插畫：空白的左手腕', openWristScene);
-      sceneButton.className = 'scene-button';
-      sceneButton.setAttribute('aria-haspopup', 'dialog');
-      blocks.splice(sceneIndex + 1, 0, sceneButton);
-    }
-  }
   $('#chapter-body').replaceChildren(...blocks);
+  immersion.bind(currentBook.title === novel.title ? index : -1, chapter, blocks);
   $('#chapter-context').replaceChildren();
   if (firstChapter) {
     const note = element('details', undefined, 'chapter-note');
