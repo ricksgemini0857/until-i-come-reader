@@ -1,31 +1,31 @@
 import { scenes, notebooks } from './scenes.mjs?v=1';
 
-const REVEAL_DELAY = 10000;
-const element = (tag, text, className) => {
+const get = id => document.getElementById(id);
+
+function element(tag, text, className) {
   const node = document.createElement(tag);
   if (text) node.textContent = text;
   if (className) node.className = className;
   return node;
-};
-const chapterKey = index => String(index + 1).padStart(2, '0');
+}
 
-function sceneNotes(index, caption) {
-  const content = [element('p', caption)];
-  const notebook = notebooks[index + 1];
-  if (!notebook) return content;
-  if (notebook.heading) content.push(element('h3', notebook.heading, 'notebook-heading'));
-  if (notebook.stops) {
+function makeNotebook(index) {
+  const book = notebooks[index + 1];
+  if (!book) return null;
+  const shell = element('details', '', 'inline-notebook');
+  shell.append(element('summary', book.heading || '場景札記'));
+  if (book.stops) {
     const timeline = element('ol', '', 'scene-timeline');
-    notebook.stops.forEach(([location, detail]) => {
+    for (const [location, detail] of book.stops) {
       const row = element('li');
       row.append(element('strong', location), element('span', detail));
       timeline.append(row);
-    });
-    content.push(timeline);
+    }
+    shell.append(timeline);
   }
-  if (notebook.cards) {
+  if (book.cards) {
     const cards = element('div', '', 'notebook-cards');
-    notebook.cards.forEach(([title, detail, href]) => {
+    for (const [title, detail, href] of book.cards) {
       const card = element('section', '', 'notebook-card');
       card.append(element('h3', title), element('p', detail));
       if (href) {
@@ -34,199 +34,225 @@ function sceneNotes(index, caption) {
         card.append(link);
       }
       cards.append(card);
-    });
-    content.push(cards);
+    }
+    shell.append(cards);
   }
-  if (notebook.note) content.push(element('p', notebook.note, 'scene-editor-note'));
-  return content;
+  if (book.note) shell.append(element('p', book.note, 'scene-editor-note'));
+  return shell;
+}
+
+function makeIllustration(index, cue) {
+  const figure = element('figure', '', 'inline-scene');
+  const picture = element('img', '', 'inline-scene-image');
+  picture.width = 720;
+  picture.height = 468;
+  picture.loading = 'lazy';
+  picture.decoding = 'async';
+  picture.alt = cue.title + ' · 章節插畫';
+  picture.src = './scene-' + String(index + 1).padStart(2, '0') + '.webp';
+  const caption = element('figcaption');
+  caption.append(element('strong', cue.title), element('span', cue.caption));
+  figure.append(picture, caption);
+  const notebook = makeNotebook(index);
+  if (notebook) figure.append(notebook);
+  return figure;
 }
 
 export function setupImmersion(settings, saveSettings, announce) {
-  const get = id => document.getElementById(id);
-  const rails = get('scene-rails');
-  if (!rails) return { bind() {}, refresh() {} };
-  const artworkButton = get('show-scene-art');
-  const soundButton = get('show-scene-notes');
-  const preview = get('scene-preview');
-  const caption = get('scene-preview-caption');
-  const dialog = get('chapter-scene-dialog');
-  const art = get('chapter-scene-art');
-  const notes = get('chapter-scene-notes');
-  const audio = get('chapter-scene-audio');
-  const mode = get('immersive-mode');
-  const autoSound = get('immersive-audio');
-  const playerLabel = get('chapter-scene-sound-title');
-  const jump = get('jump-to-scene');
-  const stopSoundButton = get('stop-scene-audio');
-  function updateAudioControl() {
-    const playing = !audio.paused && !audio.ended;
-    stopSoundButton.hidden = !playing;
-    jump.hidden = playing;
-  }
-  for (const event of ['play', 'pause', 'ended', 'emptied']) {
-    audio.addEventListener(event, updateAudioControl);
-  }
+  const toggle = get('reader-sound');
+  if (!toggle) return { bind() {}, clear() {} };
+  const bar = get('reader').querySelector('.reader-bar');
+  const artSetting = get('show-inline-art');
+  const soundSetting = get('immersive-audio');
+  const soundState = get('reader-sound-state');
+  const Context = window.AudioContext || window.webkitAudioContext;
   let active = null;
-  let available = false;
-  let timer = 0;
+  let context = null;
+  let current = null;
+  let cachedSound = null;
   let frame = 0;
+  let failedThisVisit = false;
 
-  function stopTimer() {
-    clearTimeout(timer);
-    timer = 0;
+  function updateControls() {
+    toggle.hidden = !active || !Context;
+    toggle.setAttribute('aria-pressed', String(settings.sceneAutoAudio));
+    const playing = Boolean(current?.source);
+    soundState.textContent = playing ? '播放中' : settings.sceneAutoAudio ? '開' : '關';
+    if (active) active.anchor.dataset.soundPlaying = String(playing);
+    soundSetting.checked = settings.sceneAutoAudio;
+    soundSetting.disabled = !Context;
+    artSetting.checked = settings.sceneArt;
   }
 
-  function stopAudio() {
-    audio.pause();
-    if (audio.readyState > 0) audio.currentTime = 0;
+  function stopSound() {
+    const session = current;
+    if (!session) return;
+    current = null;
+    session.abort.abort();
+    if (session.source) {
+      const now = context.currentTime;
+      session.gain.gain.setTargetAtTime(0, now, 0.007);
+      session.source.stop(now + 0.035);
+    }
+    updateControls();
   }
 
-  function withinReadingArea() {
-    if (!active?.anchor.isConnected || document.hidden) return false;
-    const visibleHeight = window.visualViewport?.height ?? innerHeight;
-    const top = get('reader')?.querySelector('.reader-bar')?.getBoundingClientRect().bottom ?? 0;
-    const bottom = visibleHeight - (innerWidth <= 1100 ? 100 : 38);
+  // Use the text's visible height, excluding text already under the sticky bar.
+  function visibleText() {
+    if (!active?.anchor.isConnected || document.hidden || document.querySelector('dialog[open]')) return 0;
+    const viewport = window.visualViewport;
+    const top = Math.max(bar.getBoundingClientRect().bottom, viewport?.offsetTop ?? 0);
+    const bottom = viewport ? viewport.offsetTop + viewport.height : innerHeight;
     const rect = active.anchor.getBoundingClientRect();
-    const visible = Math.min(rect.bottom, bottom) - Math.max(rect.top, top + 10);
-    return visible >= Math.min(45, rect.height * 0.55) && rect.height > 0;
+    return Math.max(0, Math.min(rect.bottom, bottom) - Math.max(rect.top, top));
   }
 
-  function ensureSound() {
-    const url = './sound-' + active.cue.sound + '.mp3';
-    if (audio.getAttribute('src') !== url) audio.src = url;
-    playerLabel.textContent = active.cue.listen;
-  }
-
-  function unlock(automatic) {
-    if (available || !active) return;
-    available = true;
-    stopTimer();
-    rails.dataset.revealed = 'true';
-    preview.src = './scene-' + chapterKey(active.index) + '.webp';
-    preview.hidden = false;
-    caption.textContent = active.cue.title;
-    caption.hidden = false;
-    if (automatic && settings.sceneAutoAudio) {
-      ensureSound();
-      audio.volume = 0.42;
-      audio.play().catch(() => {});
+  async function playSound(cue) {
+    const session = { abort: new AbortController(), source: null };
+    current = session;
+    try {
+      if (cachedSound?.key !== cue.sound) {
+        const response = await fetch('./sound-' + cue.sound + '.mp3', { signal: session.abort.signal });
+        if (!response.ok) throw new Error('Cannot load chapter sound');
+        const buffer = await context.decodeAudioData(await response.arrayBuffer());
+        if (current !== session) return;
+        cachedSound = { key: cue.sound, buffer };
+      }
+      if (current !== session || visibleText() < 1 || context.state !== 'running') {
+        if (current === session) stopSound();
+        return;
+      }
+      const source = context.createBufferSource();
+      const gain = context.createGain();
+      gain.gain.value = 0.52;
+      source.buffer = cachedSound.buffer;
+      source.loop = true;
+      source.connect(gain);
+      gain.connect(context.destination);
+      source.addEventListener('ended', () => {
+        source.disconnect();
+        gain.disconnect();
+      }, { once: true });
+      session.source = source;
+      session.gain = gain;
+      source.start();
+      updateControls();
+    } catch {
+      if (current !== session) return;
+      failedThisVisit = true;
+      stopSound();
     }
   }
 
-  function tick() {
+  function updateSound() {
     frame = 0;
-    const eligible = active && !available && settings.immersion === 'auto' &&
-      !document.querySelector('dialog[open]') && withinReadingArea();
-    if (!eligible) {
-      stopTimer();
-    } else if (!timer) {
-      timer = setTimeout(() => {
-        timer = 0;
-        if (active && settings.immersion === 'auto' &&
-            !document.querySelector('dialog[open]') && withinReadingArea()) unlock(true);
-      }, REVEAL_DELAY);
+    const visible = visibleText();
+    if (visible < 1) failedThisVisit = false;
+    if (!settings.sceneAutoAudio || context?.state !== 'running' || visible < 1) {
+      stopSound();
+    } else if (visible >= 8 && !current && !failedThisVisit) {
+      playSound(active.cue);
     }
   }
 
   function schedule() {
-    if (!frame) frame = requestAnimationFrame(tick);
+    if (!frame) frame = requestAnimationFrame(updateSound);
   }
 
-  function locate() {
-    active.anchor.focus({ preventScroll: true });
-    active.anchor.scrollIntoView({ block: 'center', behavior: 'instant' });
-    announce('已移到這一章的場景段落。');
-    schedule();
-  }
-
-  function openPanel(kind) {
-    if (!active || settings.immersion === 'off') return;
-    if (!available && !withinReadingArea()) {
-      locate();
-      return;
+  async function enableSound() {
+    if (!Context || !settings.sceneAutoAudio) return;
+    try {
+      if (!context) {
+        context = new Context();
+        context.addEventListener('statechange', schedule);
+      }
+      if (context.state !== 'running') await context.resume();
+      schedule();
+    } catch {
+      announce('此瀏覽器目前無法播放音景。');
     }
-    unlock(false);
-    get('chapter-scene-title').textContent = active.cue.title;
-    art.hidden = kind !== 'art';
-    notes.hidden = kind !== 'notes';
-    if (kind === 'art') {
-      const image = art.querySelector('img');
-      image.src = preview.src;
-      image.alt = active.cue.title + ' · 章節插畫';
-      art.querySelector('figcaption').textContent = active.cue.caption;
-    } else {
-      get('chapter-scene-note-body').replaceChildren(...sceneNotes(active.index, active.cue.caption));
-      ensureSound();
-    }
-    dialog.showModal();
   }
 
-  function refresh() {
-    mode.value = settings.immersion;
-    autoSound.checked = settings.sceneAutoAudio;
-    autoSound.disabled = settings.immersion !== 'auto';
-    const show = Boolean(active && settings.immersion !== 'off');
-    rails.hidden = !show;
-    document.body.classList.toggle('has-scene-rails', show);
-    if (!show || !settings.sceneAutoAudio) stopAudio();
-    schedule();
+  function setSound(on) {
+    settings.sceneAutoAudio = on;
+    failedThisVisit = false;
+    saveSettings();
+    if (!on) stopSound();
+    updateControls();
+    if (on) enableSound();
   }
 
-  mode.addEventListener('change', () => {
-    settings.immersion = mode.value;
-    saveSettings();
-    refresh();
+  toggle.addEventListener('click', () => {
+    const shouldEnable = !settings.sceneAutoAudio || context?.state !== 'running';
+    setSound(shouldEnable);
   });
-  autoSound.addEventListener('change', () => {
-    settings.sceneAutoAudio = autoSound.checked;
-    saveSettings();
-    refresh();
-  });
-  artworkButton.addEventListener('click', () => openPanel('art'));
-  soundButton.addEventListener('click', () => openPanel('notes'));
-  jump.addEventListener('click', () => { if (active) locate(); });
-  stopSoundButton.addEventListener('click', stopAudio);
-  dialog.addEventListener('close', stopAudio);
-  dialog.addEventListener('click', event => {
-    if (event.target.closest('a[href^="#read/"]')) dialog.close();
-  });
-  addEventListener('scroll', schedule, { passive: true });
-  addEventListener('resize', schedule);
-  window.visualViewport?.addEventListener('resize', schedule);
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) stopAudio();
-    schedule();
-  });
-  const modalObserver = new MutationObserver(schedule);
-  document.querySelectorAll('dialog').forEach(modal => {
-    modalObserver.observe(modal, { attributes: true, attributeFilter: ['open'] });
-  });
+  soundSetting.addEventListener('change', () => setSound(soundSetting.checked));
 
-  function bind(index, chapter, blocks) {
-    stopTimer();
-    stopAudio();
-    audio.removeAttribute('src');
-    audio.load();
-    if (dialog.open) dialog.close();
-    active = null;
-    available = false;
-    rails.dataset.revealed = 'false';
-    preview.hidden = true;
-    preview.removeAttribute('src');
-    caption.hidden = true;
-    caption.textContent = '';
-    const cue = scenes[index];
-    if (cue) {
-      const position = chapter.blocks.findIndex(([tag, text]) => tag === 'p' && text.startsWith(cue.anchor));
-      if (position >= 0) {
-        const anchor = blocks[position];
-        anchor.tabIndex = -1;
-        anchor.dataset.sceneAnchor = 'true';
-        active = { index, cue, anchor };
+  artSetting.addEventListener('change', () => {
+    settings.sceneArt = artSetting.checked;
+    if (active) {
+      const headerBottom = bar.getBoundingClientRect().bottom;
+      const paragraphs = get('chapter-body').querySelectorAll(':scope > p');
+      const visibleParagraph = Array.from(paragraphs).find(paragraph => {
+        const rect = paragraph.getBoundingClientRect();
+        return rect.bottom > headerBottom && rect.top < innerHeight;
+      });
+      const original = visibleParagraph?.getBoundingClientRect().top;
+      active.figure.hidden = !settings.sceneArt;
+      if (visibleParagraph) {
+        window.scrollBy({ top: visibleParagraph.getBoundingClientRect().top - original, behavior: 'instant' });
       }
     }
-    refresh();
+    saveSettings();
+    schedule();
+  });
+
+  // A returning reader's stored preference can use their first page gesture.
+  function restoreSound(event) {
+    if (active && settings.sceneAutoAudio && context?.state !== 'running' &&
+        !event.target.closest('#reader-sound, #immersive-audio')) enableSound();
+  }
+  document.addEventListener('pointerup', restoreSound);
+  document.addEventListener('keydown', restoreSound);
+  addEventListener('scroll', schedule, { passive: true });
+  addEventListener('resize', schedule);
+  window.visualViewport?.addEventListener('scroll', schedule, { passive: true });
+  window.visualViewport?.addEventListener('resize', schedule);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopSound();
+    schedule();
+  });
+  addEventListener('pagehide', stopSound);
+  const observer = new MutationObserver(schedule);
+  for (const modal of document.querySelectorAll('dialog')) {
+    observer.observe(modal, { attributes: true, attributeFilter: ['open'] });
   }
 
-  return { bind, refresh };
+  function clear() {
+    stopSound();
+    active?.figure.remove();
+    active = null;
+    failedThisVisit = false;
+    updateControls();
+    schedule();
+  }
+
+  function bind(index, chapter, blocks) {
+    clear();
+    const cue = scenes[index];
+    if (!cue) return;
+    const position = chapter.blocks.findIndex(([tag, text]) => tag === 'p' && text.startsWith(cue.anchor));
+    if (position < 0) return;
+    const anchor = blocks[position];
+    const figure = makeIllustration(index, cue);
+    anchor.dataset.sceneAnchor = 'true';
+    figure.hidden = !settings.sceneArt;
+    anchor.after(figure);
+    active = { cue, anchor, figure };
+    updateControls();
+    schedule();
+  }
+
+  updateControls();
+  return { bind, clear };
 }

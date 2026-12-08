@@ -1,6 +1,6 @@
 import { novel } from './novel.mjs';
 import { readEpub } from './epub.mjs';
-import { setupImmersion } from './immersive.mjs?v=1';
+import { setupImmersion } from './immersive.mjs?v=2';
 
 const $ = selector => document.querySelector(selector);
 const all = selector => [...document.querySelectorAll(selector)];
@@ -37,7 +37,8 @@ if (marks.sample && !marks[novel.id]) {
   save('marks', marks);
 }
 let progress = load('progress', {});
-let settings = { size: 20, space: '2.1', theme: 'paper', immersion: 'auto', sceneAutoAudio: false, ...load('settings', {}) };
+const savedSettings = load('settings', {});
+const settings = { size: 20, space: '2.1', theme: 'paper', sceneArt: savedSettings.immersion !== 'off', sceneAutoAudio: false, ...savedSettings };
 const immersion = setupImmersion(settings, () => save('settings', settings), announce);
 let active = null;
 let restoring = false;
@@ -157,7 +158,7 @@ function renderReader() {
   if ($('#library').open) $('#library').close();
   if ($('#story-entry')?.open) $('#story-entry').close();
   if (!chapter) {
-    immersion.bind(-1);
+    immersion.clear();
     active = null;
     document.body.dataset.route = 'home';
     $('#reader').hidden = true;
